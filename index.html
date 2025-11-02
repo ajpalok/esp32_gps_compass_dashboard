@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 GPS Tracker</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛰️ ESP32 GPS Tracker</h1>
+            <div class="status">
+                Status: <span id="connection-status">Connecting...</span> | 
+                ESP32 IP: <span id="esp32-ip">Not set</span>
+            </div>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2>📍 GPS Location</h2>
+                <div id="map"></div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Latitude</div>
+                        <div class="info-value" id="latitude">0.000000</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Longitude</div>
+                        <div class="info-value" id="longitude">0.000000</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Altitude</div>
+                        <div class="info-value" id="altitude">0 m</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Speed</div>
+                        <div class="info-value" id="speed">0 km/h</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Satellites</div>
+                        <div class="info-value" id="satellites">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Date/Time</div>
+                        <div class="info-value" id="datetime">N/A</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🧭 Magnetometer (QMC5883L)</h2>
+                <div class="dials-container">
+                    <div class="dial-wrapper" style="grid-column: span 3; justify-self: center;">
+                        <canvas id="dial-compass" class="dial" width="250" height="250"></canvas>
+                        <div class="dial-label">Compass Heading</div>
+                        <div class="dial-value" id="value-heading">0.00°</div>
+                    </div>
+                </div>
+                <div class="dials-container" style="margin-top: 20px;">
+                    <div class="dial-wrapper">
+                        <canvas id="dial-x" class="dial" width="150" height="150"></canvas>
+                        <div class="dial-label">X-Axis</div>
+                        <div class="dial-value" id="value-x">0</div>
+                    </div>
+                    <div class="dial-wrapper">
+                        <canvas id="dial-y" class="dial" width="150" height="150"></canvas>
+                        <div class="dial-label">Y-Axis</div>
+                        <div class="dial-value" id="value-y">0</div>
+                    </div>
+                    <div class="dial-wrapper">
+                        <canvas id="dial-z" class="dial" width="150" height="150"></canvas>
+                        <div class="dial-label">Z-Axis</div>
+                        <div class="dial-value" id="value-z">0</div>
+                    </div>
+                </div>
+                <div class="info-grid" style="margin-top: 20px;">
+                    <div class="info-item">
+                        <div class="info-label">Magnitude</div>
+                        <div class="info-value" id="magnitude">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Mode</div>
+                        <div class="info-value" id="sensor-mode">Unknown</div>
+                    </div>
+                </div>
+                <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Settings</h2>
+                <span class="close" onclick="closeSettings()">&times;</span>
+            </div>
+            <form id="settingsForm">
+                <div class="form-group">
+                    <label for="ipAddress">ESP32 IP Address:</label>
+                    <input type="text" id="ipAddress" name="ipAddress" placeholder="192.168.1.100" required>
+                    <small>Enter the IP address of your ESP32 device</small>
+                </div>
+                <div class="form-group">
+                    <label for="gpsInterval">GPS Update Interval (seconds):</label>
+                    <input type="number" id="gpsInterval" name="gpsInterval" value="1" min="0.5" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label for="axisInterval">Axis Update Interval (seconds):</label>
+                    <input type="number" id="axisInterval" name="axisInterval" value="0.1" min="0.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="mapType">Map Type:</label>
+                    <select id="mapType" name="mapType">
+                        <option value="street">Street</option>
+                        <option value="satellite">Satellite</option>
+                        <option value="terrain">Terrain</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dialType">Dial Type:</label>
+                    <select id="dialType" name="dialType">
+                        <option value="analog">Analog</option>
+                        <option value="digital">Digital</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>I2C / Accelerometer</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button type="button" class="save-btn" id="i2cRescanBtn">🔍 Rescan I2C</button>
+                        <div id="i2cStatus" style="margin-left:10px;color:#ddd">Unknown</div>
+                    </div>
+                    <div style="margin-top:8px;color:#bbb;font-size:0.9em;" id="i2cList">Last scan: N/A</div>
+                </div>
+                <button type="submit" class="save-btn">💾 Save Settings</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
